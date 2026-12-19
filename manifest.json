@@ -1,7 +1,7 @@
 {
   "name": "Akha Songbook Pro",
-  "short_name": "AkhaSongbook",
-  "description": "คลังเพลงคริสเตียนอาข่า และเครื่องเล่นเพลง MP3",
+  "short_name": "Akha Songbook",
+  "description": "คลังเพลงคริสเตียนอาข่า คอร์ด เนื้อเพลง และเครื่องเล่น MP3",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f1f5f9",
