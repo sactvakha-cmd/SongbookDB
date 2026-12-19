@@ -106,6 +106,7 @@
         <i class="fa-solid fa-clock-rotate-left fa-spin"></i>
         <strong style="text-align: center;">กรุณารอสักครู่...<br>แอดมินกำลังตรวจสอบและอนุมัติ</strong>
         <span style="font-size:0.8rem; color: var(--text-muted);">ระบบจะพาเข้าใช้งานอัตโนมัติเมื่ออนุมัติสำเร็จ</span>
+        <button type="button" class="btn-outline" style="margin-top:8px; padding:8px 16px; font-size:0.85rem; width:100%;" onclick="logoutUser()">กลับหน้าเข้าสู่ระบบ / เปลี่ยนบัญชี</button>
       </div>
 
       <div class="auth-tabs" id="auth-tabs-container">
@@ -228,7 +229,7 @@
         <button class="btn-icon" onclick="goBackFromSong()"><i class="fa-solid fa-arrow-left"></i></button>
         
         <div id="top-audio-player" class="top-audio-ui hidden">
-         <audio id="song-audio-element" preload="auto" crossorigin="anonymous"></audio>
+          <audio id="song-audio-element" preload="auto"></audio>
           <button class="btn-play-pause" id="btn-play-pause" onclick="toggleAudio()"><i class="fa-solid fa-play"></i></button>
           <div class="audio-track" onclick="seekAudio(event)">
             <div class="audio-fill" id="audio-fill"></div>
@@ -468,7 +469,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=151"></script>
+  <script src="app.js?v=152"></script>
   
   <script>
     if ('serviceWorker' in navigator) {
