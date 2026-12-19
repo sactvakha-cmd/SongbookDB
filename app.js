@@ -8,6 +8,16 @@ async function fetchAPI(action, params = {}) {
   } catch (error) { throw error; }
 }
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 const i18n = {
   th: { filter_num: "เลข", app_title: "คลังเพลงคริสเตียนอาข่า", search_placeholder: "ค้นหาด้วย เลข หรือ ชื่อเพลง...", manage_text: "ดูและจัดการ", total_songs: "เพลงทั้งหมดในคลัง", group_songs: "กลุ่มเพลง", song_count_label: "จำนวนเพลง:", song_unit: "เพลง", nav_home: "หน้าแรก", nav_profile: "โปรไฟล์", nav_categories: "หมวดหมู่", cat_life: "เพลงชีวิตคริสเตียนอาข่า", cat_gen: "เพลงคริสเตียนทั่วไป", cat_xmas: "เพลงคริสต์มาส", cat_sad: "เพลงไว้อาลัย", cat_wed: "เพลงงานมงคลสมรส", cat_praise: "เพลงสรรเสริญ", cat_worship: "เพลงนมัสการ", cat_hymns_mm: "Akha Hymns Myanmar", cat_other: "เพลงอื่นๆ", nav_cat_life: "อาข่า", nav_cat_gen: "ทั่วไป", nav_cat_xmas: "คริสต์มาส", nav_cat_sad: "ไว้อาลัย", nav_cat_wed: "มงคลสมรส", nav_cat_praise: "สรรเสริญ", nav_cat_worship: "นมัสการ", nav_cat_hymns_mm: "Hymns MM", nav_cat_other: "อื่นๆ", nav_music: "เพลย์ลิสต์", music_mp3: "เครื่องเล่น MP3", music_play_all: "ฟังเพลงทั้งหมด", menu_copy: "คัดลอกเนื้อเพลง", menu_share: "แชร์เพลงนี้", menu_print: "พิมพ์ / บันทึก PDF", label_chord: "คอร์ด:", lyric_new: "อาข่าแบบใหม่", lyric_old: "อาข่าแบบเก่า", music_tab_list: "เพลย์ลิสต์", music_tab_play: "กำลังเล่น", music_tab_lyric: "เนื้อเพลง", setting_account: "บัญชีของคุณ", setting_phone: "เบอร์โทรศัพท์:", setting_expire: "วันหมดอายุ:", btn_renew: "ต่ออายุการใช้งาน", btn_logout: "ออกจากระบบ", setting_display: "การแสดงผล", setting_theme: "โหมดหน้าจอ", theme_light: "สว่าง", theme_dark: "มืด", setting_color: "สีหลักของแอป", setting_advanced: "ตั้งค่าระบบเพิ่มเติม", setting_sys_lang: "ภาษาระบบ (System Language)", setting_zoom: "ขนาดหน้าจอ (Zoom):", setting_font: "ขนาดตัวอักษร (Font):", setting_bg_main: "สีพื้นหลัง", setting_bg_card: "สีการ์ด", btn_reset: "คืนค่า", pwa_title: "ติดตั้งแอปลงเครื่อง", pwa_desc: "เพื่อการใช้งานที่รวดเร็วและเข้าถึงง่ายขึ้น", pwa_cancel: "ภายหลัง", pwa_install: "ติดตั้งเลย" },
   en: { filter_num: "Num", app_title: "Akha Songbook", search_placeholder: "Search number or title...", manage_text: "View & Manage", total_songs: "Total Songs", group_songs: "Categories", song_count_label: "Total:", song_unit: "songs", nav_home: "Home", nav_profile: "Profile", nav_categories: "Categories", cat_life: "Akha Christian Life", cat_gen: "General Christian", cat_xmas: "Christmas", cat_sad: "Funeral", cat_wed: "Wedding", cat_praise: "Praise", cat_worship: "Worship", cat_hymns_mm: "Akha Hymns Myanmar", cat_other: "Others", nav_cat_life: "Akha", nav_cat_gen: "General", nav_cat_xmas: "Xmas", nav_cat_sad: "Funeral", nav_cat_wed: "Wedding", nav_cat_praise: "Praise", nav_cat_worship: "Worship", nav_cat_hymns_mm: "Hymns MM", nav_cat_other: "Others", nav_music: "Playlist", music_mp3: "MP3 Player", music_play_all: "Play All Songs", menu_copy: "Copy Lyrics", menu_share: "Share Song", menu_print: "Print / Save PDF", label_chord: "Chords:", lyric_new: "New Akha", lyric_old: "Old Akha", music_tab_list: "Playlist", music_tab_play: "Now Playing", music_tab_lyric: "Lyrics", setting_account: "Your Account", setting_phone: "Phone Number:", setting_expire: "Expiry Date:", btn_renew: "Renew Subscription", btn_logout: "Logout", setting_display: "Display", setting_theme: "Theme Mode", theme_light: "Light", theme_dark: "Dark", setting_color: "App Color", setting_advanced: "Advanced Settings", setting_sys_lang: "System Language", setting_zoom: "Screen Zoom:", setting_font: "Font Size:", setting_bg_main: "Background Color", setting_bg_card: "Card Color", btn_reset: "Reset", pwa_title: "Install App", pwa_desc: "For faster and easier access.", pwa_cancel: "Later", pwa_install: "Install Now" },
@@ -68,7 +78,7 @@ function setAppLanguage(lang, reRender = true) {
   if (topLangSelector) topLangSelector.value = lang;
 
   const sysLangInput = document.getElementById('setting-sys-lang');
-  if (sysLangInput && ['th','en','my','zh'].includes(lang)) {
+  if (sysLangInput && ['th','en','my','zh','an','ao'].includes(lang)) {
       sysLangInput.value = lang;
   }
 
@@ -121,6 +131,9 @@ function formatAndValidatePhone() {
     } else if (country === '+856') {
         if (p.length < 8) return { error: "เบอร์ลาวไม่ถูกต้อง" };
         return { phone: country + p };
+    } else if (country === '+other') {
+        if (p.length < 7) return { error: "เบอร์โทรศัพท์สั้นเกินไป (กรุณาใส่รหัสประเทศด้วย)" };
+        return { phone: '+' + p };
     } else {
         if (p.length < 7) return { error: "เบอร์โทรศัพท์สั้นเกินไป" };
         return { phone: country + p };
@@ -153,7 +166,7 @@ function switchAuthTab(tab) {
   if(tab === 'login') {
     html = `
       ${phoneInputHtml}
-      <div class="search-container"><i class="fa-solid fa-lock"></i><input type="password" id="auth-pin" placeholder="รหัสผ่าน PIN" maxlength="6"></div>
+      <div class="search-container"><i class="fa-solid fa-lock"></i><input type="password" id="auth-pin" placeholder="รหัสผ่าน PIN" maxlength="6" onkeydown="if(event.key==='Enter') doLogin()"></div>
       <button class="btn-primary" onclick="doLogin()" id="btn-auth-action" style="margin-top:10px; width:100%;">เข้าสู่ระบบ</button>
     `;
   } else {
@@ -194,7 +207,7 @@ function populateArtistFilter() {
   });
 
   const optionsHTML = `<option value="">-- ศิลปิน/Artist --</option>` + 
-    Array.from(artistSet).sort().map(artist => `<option value="${artist}">${artist}</option>`).join('');
+    Array.from(artistSet).sort().map(artist => `<option value="${escapeHtml(artist)}">${escapeHtml(artist)}</option>`).join('');
   
   const globalFilter = document.getElementById('artist-filter');
   
@@ -243,7 +256,7 @@ function authenticateUser(phone, pin, btnObj = null, isSilentMode = false) {
       }
 
       allSongs = res.songs || [];
-      allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || "")));
+      allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || ""), undefined, { numeric: true }));
       
       populateArtistFilter();
       
@@ -254,7 +267,9 @@ function authenticateUser(phone, pin, btnObj = null, isSilentMode = false) {
       
     } else if(res.status === 'expired') {
       showToast(res.msg, "error"); document.getElementById('app').classList.add('hidden'); document.getElementById('main-bottom-nav').classList.add('hidden');
-      localStorage.setItem('temp_renew_phone', phone); localStorage.setItem('temp_renew_pin', pin); goToPayment(false); localStorage.removeItem('songbook_user');
+      localStorage.setItem('temp_renew_phone', phone); localStorage.setItem('temp_renew_pin', pin);
+      localStorage.setItem('temp_renew_name', "สมาชิกเดิม (ต่ออายุ)");
+      goToPayment(false); localStorage.removeItem('songbook_user');
     } else if(res.status === 'pending') {
       
       if(!isSilentMode) showToast("กำลังรอแอดมินอนุมัติสลิป...", "warning");
@@ -431,9 +446,9 @@ function toggleCategoryPopup() {
                 </div>`;
                 
     baseCategories.forEach(cat => {
-      html += `<div class="cat-grid-item" onclick="selectCategoryFromPopup('${cat.id}')">
+      html += `<div class="cat-grid-item" onclick="selectCategoryFromPopup('${escapeHtml(cat.id)}')">
                  <div class="icon ${cat.bg}"><i class="fa-solid ${cat.icon}"></i></div>
-                 <div class="name">${ln[cat.i18n_nav] || 'Category'}</div>
+                 <div class="name">${escapeHtml(ln[cat.i18n_nav] || 'Category')}</div>
                </div>`;
     });
     
@@ -620,6 +635,7 @@ document.addEventListener("visibilitychange", () => {
     fetchAPI('authAndGetSongs', { phone: savedUser.phone, pin: savedUser.pin }).then(res => { 
         if(res.status === 'success') { 
             allSongs = res.songs || []; 
+            allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || ""), undefined, { numeric: true }));
             populateArtistFilter();
             renderDashboard(); 
             if(currentCategory) searchCategory(); 
@@ -634,7 +650,7 @@ function forceDataRefresh() {
   fetchAPI('authAndGetSongs', { phone: savedUser.phone, pin: savedUser.pin }).then(res => {
       if(res.status === 'success') {
         allSongs = res.songs || [];
-        allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || "")));
+        allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || ""), undefined, { numeric: true }));
         
         populateArtistFilter(); 
         
@@ -657,7 +673,7 @@ function renderDashboard() {
     const ln = i18n[appLang] || i18n['en'] || i18n['th'];
     grid.innerHTML = baseCategories.map(cat => {
       const count = allSongs.filter(s => s.Category === cat.id).length; const catName = ln[cat.i18n_cat] || cat.id;
-      return `<div class="cat-card ${cat.bg}" onclick="openCategory('${cat.id}', '${cat.id}')"><i class="fa-solid ${cat.icon}"></i><h3 style="font-size: 1rem;">${catName}</h3><div class="count">${count} ${ln.song_unit || 'Songs'}</div></div>`;
+      return `<div class="cat-card ${cat.bg}" onclick="openCategory('${escapeHtml(cat.id)}', '${escapeHtml(cat.id)}')"><i class="fa-solid ${cat.icon}"></i><h3 style="font-size: 1rem;">${escapeHtml(catName)}</h3><div class="count">${count} ${ln.song_unit || 'Songs'}</div></div>`;
     }).join('');
   } catch(e) { console.error("Render Dashboard Error", e); }
 }
@@ -776,8 +792,8 @@ function renderList(songs, container, context = 'category') {
     const paginatedSongs = songs.slice(startIndex, endIndex);
 
     let html = paginatedSongs.map(s => {
-      let engTitleHtml = s.EnglishTitle ? `<div class="s-eng-title">${s.EnglishTitle}</div>` : ''; 
-      return `<div class="song-item" onclick="openSong('${s.ID}')"><div class="s-id">${s.ID}</div><div class="s-info"><div class="s-title">${s.Title||'-'}</div>${engTitleHtml}<div class="s-meta">${s.Artist || s.Author || '-'}</div></div><i class="fa-solid fa-chevron-right" style="color:var(--text-muted); opacity:0.5;"></i></div>`
+      let engTitleHtml = s.EnglishTitle ? `<div class="s-eng-title">${escapeHtml(s.EnglishTitle)}</div>` : ''; 
+      return `<div class="song-item" onclick="openSong('${escapeHtml(s.ID)}')"><div class="s-id">${escapeHtml(s.ID)}</div><div class="s-info"><div class="s-title">${escapeHtml(s.Title||'-')}</div>${engTitleHtml}<div class="s-meta">${escapeHtml(s.Artist || s.Author || '-')}</div></div><i class="fa-solid fa-chevron-right" style="color:var(--text-muted); opacity:0.5;"></i></div>`
     }).join('');
     
     if (totalPages > 1) {
@@ -879,13 +895,15 @@ function processLyricsContent(htmlContent, mainImageUrl) {
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = cleanHtml;
     
+    tempDiv.querySelectorAll('script').forEach(s => s.remove());
+    
     const imgs = tempDiv.querySelectorAll('img');
     imgs.forEach(img => {
         const src = img.getAttribute('src');
         if (mainImageUrl && src === mainImageUrl) {
             img.remove();
         } else {
-            img.setAttribute('onclick', `openImageViewer('${src}')`);
+            img.setAttribute('onclick', 'openImageViewer(this.src)');
             img.style.cursor = 'zoom-in';
         }
     });
@@ -938,6 +956,8 @@ function updateMediaSessionMetadata(song) {
 function openSong(id) {
   try {
     currentSong = allSongs.find(s => s.ID === id); 
+    if (!currentSong) { showToast("ไม่พบข้อมูลเพลง", "error"); return; }
+
     document.getElementById('detail-title').innerText = currentSong.Title; 
     const engTitleEl = document.getElementById('detail-eng-title'); 
     if(currentSong.EnglishTitle) { engTitleEl.innerText = currentSong.EnglishTitle; engTitleEl.classList.remove('hidden'); } else { engTitleEl.classList.add('hidden'); }
@@ -970,7 +990,7 @@ function openSong(id) {
     
     const imgBox = document.getElementById('detail-image-container'); 
     if(currentSong.ImageUrl) { 
-        imgBox.innerHTML = `<img src="${currentSong.ImageUrl}" alt="Song Image" onclick="openImageViewer('${currentSong.ImageUrl}')">`; 
+        imgBox.innerHTML = `<img src="${escapeHtml(currentSong.ImageUrl)}" alt="Song Image" onclick="openImageViewer(this.src)">`; 
         imgBox.classList.remove('hidden'); 
     } else { 
         imgBox.innerHTML = ""; 
@@ -1003,7 +1023,7 @@ function openSong(id) {
       }
     }
     
-    const inspDiv = document.getElementById('detail-inspiration'); if(currentSong.Inspiration) { inspDiv.innerHTML = `<i class="fa-solid fa-quote-left" style="opacity:0.3; margin-right:5px;"></i> ${currentSong.Inspiration.replace(/\n/g, '<br>')}`; inspDiv.classList.remove('hidden'); } else { inspDiv.classList.add('hidden'); }
+    const inspDiv = document.getElementById('detail-inspiration'); if(currentSong.Inspiration) { inspDiv.innerHTML = `<i class="fa-solid fa-quote-left" style="opacity:0.3; margin-right:5px;"></i> ${escapeHtml(currentSong.Inspiration).replace(/\n/g, '<br>')}`; inspDiv.classList.remove('hidden'); } else { inspDiv.classList.add('hidden'); }
     
     const mediaBox = document.getElementById('detail-media-container'); 
     let mediaHtml = ""; 
@@ -1025,15 +1045,16 @@ function openSong(id) {
     } else {
       topAudio.classList.add('hidden');
       topEmpty.classList.remove('hidden');
-      audioEl.src = "";
+      audioEl.removeAttribute('src');
+      audioEl.load();
     }
     
     if(currentSong.ExternalLink) {
       const ytMatch = currentSong.ExternalLink.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
       if (ytMatch && ytMatch[1]) {
-        mediaHtml += `<div class="video-container"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}" allowfullscreen></iframe></div>`;
+        mediaHtml += `<div class="video-container"><iframe src="https://www.youtube.com/embed/${escapeHtml(ytMatch[1])}" allowfullscreen></iframe></div>`;
       } else {
-        mediaHtml += `<a href="${currentSong.ExternalLink}" target="_blank" class="btn-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> ข้อมูลเพิ่มเติม</a>`; 
+        mediaHtml += `<a href="${escapeHtml(currentSong.ExternalLink)}" target="_blank" class="btn-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> ข้อมูลเพิ่มเติม</a>`; 
       }
     }
     
@@ -1243,7 +1264,7 @@ function showToast(msg, type="success") {
   const toast = document.getElementById('toast');
   const icon = type === "error" ? "fa-circle-xmark" : type === "warning" ? "fa-triangle-exclamation" : "fa-circle-check";
   toast.style.background = type === "error" ? "var(--danger)" : type === "warning" ? "#f59e0b" : "var(--primary)";
-  toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${msg}</span>`;
+  toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${escapeHtml(msg)}</span>`;
   toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
@@ -1272,7 +1293,7 @@ function initSettingsUI() {
     if (document.getElementById('setting-bg-surface')) document.getElementById('setting-bg-surface').value = rgbToHex(curSurf);
     
     if (document.getElementById('setting-sys-lang')) {
-        document.getElementById('setting-sys-lang').value = ['th','en','my','zh'].includes(appLang) ? appLang : 'th';
+        document.getElementById('setting-sys-lang').value = ['th','en','my','zh','an','ao'].includes(appLang) ? appLang : 'th';
     }
 }
 
@@ -1383,8 +1404,9 @@ function saveUiSettings() {
   
   localStorage.setItem('songbook_settings', JSON.stringify(settings));
   
-  if (userPhone) {
-    fetchAPI('updateSettings', { phone: userPhone, settings: settings }).catch(e => console.log('Error saving settings'));
+  const savedUser = JSON.parse(localStorage.getItem('songbook_user'));
+  if (userPhone && savedUser && savedUser.pin) {
+    fetchAPI('updateSettings', { phone: userPhone, pin: savedUser.pin, settings: settings }).catch(e => console.log('Error saving settings'));
   }
 }
 
@@ -1397,6 +1419,32 @@ let isMusicPlayerActive = false;
 let isShuffle = false;
 let isRepeat = false;
 
+function syncMusicPlayerDisplay(song) {
+  if (!song) return;
+  document.getElementById('music-title-display').innerText = song.Title;
+  document.getElementById('music-artist-display').innerText = song.Artist || song.Author || 'Akha Songbook';
+  
+  const coverImg = document.getElementById('music-cover-img');
+  const lyricBg = document.getElementById('lyric-bg-img');
+  const imgUrl = song.ImageUrl ? song.ImageUrl : 'icon-512.png';
+  
+  coverImg.src = imgUrl; lyricBg.style.backgroundImage = `url('${imgUrl}')`;
+  updateMusicLyrics(song);
+  
+  if (songAudioEl.getAttribute('src') !== song.AudioUrl) {
+    songAudioEl.pause();
+    songAudioEl.src = song.AudioUrl;
+    songAudioEl.load();
+    document.getElementById('btn-music-play-pause').innerHTML = '<i class="fa-solid fa-play"></i>';
+    document.getElementById('music-time-fill').style.width = '0%';
+    document.getElementById('music-time-current').innerText = '0:00';
+    document.getElementById('music-time-total').innerText = '0:00';
+    coverImg.classList.remove('spin-slow');
+    const cdIcon = document.getElementById('music-indicator-icon'); if(cdIcon) cdIcon.classList.remove('fa-spin');
+  }
+  updateMediaSessionMetadata(song);
+}
+
 function openMusicPlayer() {
   isMusicPlayerActive = true;
   masterMusicList = allSongs.filter(s => s.AudioUrl && s.AudioUrl.trim() !== "");
@@ -1407,23 +1455,14 @@ function openMusicPlayer() {
   switchView('music');
   switchMusicTab('play'); 
 
-  if(masterMusicList.length > 0 && !currentPlayingSongId) { 
-      currentPlayingSongId = masterMusicList[0].ID;
-      
-      const song = masterMusicList[0];
-      document.getElementById('music-title-display').innerText = song.Title;
-      document.getElementById('music-artist-display').innerText = song.Artist || song.Author || 'Akha Songbook';
-      
-      const coverImg = document.getElementById('music-cover-img');
-      const lyricBg = document.getElementById('lyric-bg-img');
-      const imgUrl = song.ImageUrl ? song.ImageUrl : 'icon-512.png';
-      
-      coverImg.src = imgUrl; lyricBg.style.backgroundImage = `url('${imgUrl}')`;
-      updateMusicLyrics(song);
-      
-      songAudioEl.src = song.AudioUrl;
-      updateMediaSessionMetadata(song);
-      songAudioEl.load(); 
+  if(masterMusicList.length > 0) {
+      let song = masterMusicList.find(s => s.ID === currentPlayingSongId);
+      if (!song) {
+          song = masterMusicList[0];
+          currentPlayingSongId = song.ID;
+      }
+      syncMusicPlayerDisplay(song);
+      renderMusicList();
   }
 }
 
@@ -1453,7 +1492,7 @@ function renderMusicCategories() {
   let html = `<button class="music-cat-btn ${currentMusicCategory==='ALL'?'active':''}" onclick="filterMusicByCategory('ALL')">${ln.total_songs || 'Total Songs'}</button>`;
   baseCategories.forEach(cat => {
       const countInCat = masterMusicList.filter(s => s.Category === cat.id).length;
-      if(countInCat > 0) { html += `<button class="music-cat-btn ${currentMusicCategory===cat.id?'active':''}" onclick="filterMusicByCategory('${cat.id}')">${ln[cat.i18n_nav]}</button>`; }
+      if(countInCat > 0) { html += `<button class="music-cat-btn ${currentMusicCategory===cat.id?'active':''}" onclick="filterMusicByCategory('${escapeHtml(cat.id)}')">${escapeHtml(ln[cat.i18n_nav])}</button>`; }
   });
   container.innerHTML = html;
 }
@@ -1475,8 +1514,8 @@ function renderMusicList() {
          ${isPlaying ? '<i class="fa-solid fa-chart-simple fa-fade"></i>' : (index+1)}
       </div>
       <div class="s-info">
-         <div class="s-title" style="${isPlaying ? 'color:var(--primary);' : ''}">${s.Title}</div>
-         <div class="s-meta">${s.Artist || s.Author || 'Akha Songbook'}</div>
+         <div class="s-title" style="${isPlaying ? 'color:var(--primary);' : ''}">${escapeHtml(s.Title)}</div>
+         <div class="s-meta">${escapeHtml(s.Artist || s.Author || 'Akha Songbook')}</div>
       </div>
       <i class="fa-solid ${isPlaying && !songAudioEl.paused ? 'fa-pause' : 'fa-play'}" style="color:${isPlaying ? 'var(--primary)' : 'var(--border-color)'}; font-size:1rem;"></i>
     </div>`;
@@ -1519,13 +1558,13 @@ function updateMusicLyrics(song) {
   if(lyricsHtml) {
       lyricsHtml = lyricsHtml.replace(/>\s+</g, '><');
       container.innerHTML = lyricsHtml;
+      container.querySelectorAll('script').forEach(s => s.remove());
   } else {
       container.innerHTML = `<div style="text-align:center; color:rgba(255,255,255,0.7); margin-top:50px;">ไม่มีข้อมูลเนื้อเพลง</div>`;
   }
 }
 
 function toggleAudio() {
-  const playBtn = document.getElementById('btn-play-pause');
   if(!songAudioEl.src) return;
   if(songAudioEl.paused) { songAudioEl.play(); } 
   else { songAudioEl.pause(); }
