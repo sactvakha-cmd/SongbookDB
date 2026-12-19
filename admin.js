@@ -6,6 +6,33 @@ let currentAdminView = 'dashboard';
 let adminScrollPositions = {};
 let savedEditorRange = null;
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function parseDateLocal(str) {
+  if (!str || str === "รอตรวจสอบ") return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const parsed = new Date(str);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatLocalDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 window.addEventListener('beforeunload', () => {
   sessionStorage.setItem('adminScrollTemp', window.scrollY);
 });
@@ -80,11 +107,8 @@ function setupEditorPaste() {
             const res = await response.json();
             if(res.status === 'success') {
               showToast("อัปโหลดและแทรกรูปสำเร็จ!", "success");
-              
-              document.getElementById('form-image').value = res.url;
-
               editor.focus();
-              const imgHtml = `<br><img src="${res.url}" style="max-width:100%; border-radius:10px; margin:10px 0; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"><br>`;
+              const imgHtml = `<br><img src="${escapeHtml(res.url)}" style="max-width:100%; border-radius:10px; margin:10px 0; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"><br>`;
               document.execCommand('insertHTML', false, imgHtml);
             } else {
               showToast(res.msg, "error");
@@ -142,7 +166,7 @@ function fetchAllData() {
       if(resUsers.status === 'success') allUsers = resUsers.users || [];
       if(resSongs.status === 'success') {
         allSongs = resSongs.songs || [];
-        allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || "")));
+        allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || ""), undefined, { numeric: true }));
         populateArtistDatalist(); 
       }
       
@@ -185,7 +209,7 @@ function refreshAdminData(targetView = null) {
       if(results[0].status === 'success') allUsers = results[0].users || [];
       if(results[1].status === 'success') {
         allSongs = results[1].songs || [];
-        allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || "")));
+        allSongs.sort((a, b) => (a.ID || "").localeCompare((b.ID || ""), undefined, { numeric: true }));
         populateArtistDatalist();
       }
       if(results[2] && results[2].status === 'success') {
@@ -221,7 +245,7 @@ function populateArtistDatalist() {
     }
   });
 
-  datalist.innerHTML = Array.from(artistSet).sort().map(artist => `<option value="${artist}"></option>`).join('');
+  datalist.innerHTML = Array.from(artistSet).sort().map(artist => `<option value="${escapeHtml(artist)}"></option>`).join('');
 }
 
 function updateBottomNav(view) {
@@ -282,16 +306,16 @@ function renderSongs() {
   if (sortVal === 'play_desc') {
     results.sort((a, b) => (b.PlayCount || 0) - (a.PlayCount || 0)); 
   } else {
-    results.sort((a, b) => (a.ID || "").localeCompare((b.ID || ""))); 
+    results.sort((a, b) => (a.ID || "").localeCompare((b.ID || ""), undefined, { numeric: true })); 
   }
   
   document.getElementById('song-list').innerHTML = results.map(s => `
-    <div class="song-item" onclick="openAdminForm('${s.ID}')">
-      <div class="s-id">${s.ID}</div>
-      <div class="s-info"><div class="s-title">${s.Title||'-'}</div><div class="s-meta">${s.Category} | 🎧 ฟัง ${s.PlayCount || 0} ครั้ง</div></div>
+    <div class="song-item" onclick="openAdminForm('${escapeHtml(s.ID)}')">
+      <div class="s-id">${escapeHtml(s.ID)}</div>
+      <div class="s-info"><div class="s-title">${escapeHtml(s.Title||'-')}</div><div class="s-meta">${escapeHtml(s.Category)} | 🎧 ฟัง ${s.PlayCount || 0} ครั้ง</div></div>
       <div class="quick-actions" onclick="event.stopPropagation();">
-        <button class="btn-quick edit" onclick="openAdminForm('${s.ID}')"><i class="fa-solid fa-pen"></i></button>
-        <button class="btn-quick del" onclick="deleteSong('${s.ID}')"><i class="fa-solid fa-trash"></i></button>
+        <button class="btn-quick edit" onclick="openAdminForm('${escapeHtml(s.ID)}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn-quick del" onclick="deleteSong('${escapeHtml(s.ID)}')"><i class="fa-solid fa-trash"></i></button>
       </div>
     </div>
   `).join('');
@@ -306,6 +330,7 @@ function openAdminForm(id = null) {
 
   if(id) {
     const s = allSongs.find(x => x.ID === id);
+    if (!s) return showToast("ไม่พบข้อมูลเพลง", "error");
     document.getElementById('form-id').value = s.ID; 
     document.getElementById('form-cat').value = s.Category; 
     document.getElementById('form-title').value = s.Title; 
@@ -540,11 +565,11 @@ function renderUsers() {
   });
 
   document.getElementById('user-list').innerHTML = results.map(u => {
-    let statusText = `หมดอายุ: ${u.ExpiryDate}`;
+    let statusText = `หมดอายุ: ${escapeHtml(u.ExpiryDate)}`;
     let statusColor = "var(--primary)";
     
     if (u.Status === "pending_renew") {
-        statusText = `รอตรวจสอบสลิป (ต่ออายุ) | เดิม: ${u.ExpiryDate !== "รอตรวจสอบ" ? u.ExpiryDate : '-'}`;
+        statusText = `รอตรวจสอบสลิป (ต่ออายุ) | เดิม: ${u.ExpiryDate !== "รอตรวจสอบ" ? escapeHtml(u.ExpiryDate) : '-'}`;
         statusColor = "#f59e0b";
     } else if (u.Status === "pending_new") {
         statusText = "รอตรวจสอบสลิป (สมัครใหม่)";
@@ -557,18 +582,18 @@ function renderUsers() {
         statusColor = "#f59e0b";
     }
 
-    let slip = u.SlipUrl ? `<a href="${u.SlipUrl}" target="_blank" style="color:#10b981; font-size:0.8rem; margin-left:5px;"><i class="fa-solid fa-image"></i> สลิป</a>` : '';
-    let pkgBadge = u.Package ? `<span style="background:rgba(37,99,235,0.08); color:var(--primary); padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; margin-left:6px;"><i class="fa-solid fa-tag"></i> ${u.Package}</span>` : '';
+    let slip = u.SlipUrl ? `<a href="${escapeHtml(u.SlipUrl)}" target="_blank" style="color:#10b981; font-size:0.8rem; margin-left:5px;"><i class="fa-solid fa-image"></i> สลิป</a>` : '';
+    let pkgBadge = u.Package ? `<span style="background:rgba(37,99,235,0.08); color:var(--primary); padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; margin-left:6px;"><i class="fa-solid fa-tag"></i> ${escapeHtml(u.Package)}</span>` : '';
 
     return `<div class="song-item">
       <div class="s-info">
-        <div class="s-title">${u.Name||'ไม่มีชื่อ'} <span style="font-size:0.8rem; color:var(--text-muted);">(รอบ: ${u.RenewCount||1})</span> ${pkgBadge}</div>
-        <div class="s-eng-title"><i class="fa-solid fa-phone"></i> ${u.Phone} | <i class="fa-solid fa-key"></i> ${u.PIN}</div>
+        <div class="s-title">${escapeHtml(u.Name||'ไม่มีชื่อ')} <span style="font-size:0.8rem; color:var(--text-muted);">(รอบ: ${u.RenewCount||1})</span> ${pkgBadge}</div>
+        <div class="s-eng-title"><i class="fa-solid fa-phone"></i> ${escapeHtml(u.Phone)} | <i class="fa-solid fa-key"></i> ${escapeHtml(u.PIN)}</div>
         <div class="s-meta" style="color:${statusColor}; font-weight:600;">${statusText} ${slip}</div>
       </div>
       <div class="quick-actions">
-        <button class="btn-quick edit" onclick="openUserForm('${u.Phone}')"><i class="fa-solid fa-pen"></i></button>
-        <button class="btn-quick del" onclick="deleteUser('${u.Phone}')"><i class="fa-solid fa-trash"></i></button>
+        <button class="btn-quick edit" onclick="openUserForm('${escapeHtml(u.Phone)}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn-quick del" onclick="deleteUser('${escapeHtml(u.Phone)}')"><i class="fa-solid fa-trash"></i></button>
       </div>
     </div>`;
   }).join('');
@@ -578,6 +603,7 @@ function searchUsers() { renderUsers(); }
 function openUserForm(phone = null) {
   if(phone) { 
     let u = allUsers.find(x => x.Phone === phone);
+    if (!u) return showToast("ไม่พบข้อมูลผู้ใช้", "error");
     document.getElementById('form-user-is-edit').value = "true"; 
     
     let cCode = "+other";
@@ -587,6 +613,7 @@ function openUserForm(phone = null) {
     else if (u.Phone.startsWith('+95')) { cCode = "+95"; localP = u.Phone.substring(3); } 
     else if (u.Phone.startsWith('+86')) { cCode = "+86"; localP = u.Phone.substring(3); } 
     else if (u.Phone.startsWith('+856')) { cCode = "+856"; localP = u.Phone.substring(4); }
+    else if (u.Phone.startsWith('+')) { cCode = "+other"; localP = u.Phone.substring(1); }
     
     document.getElementById('form-user-country').value = cCode;
     document.getElementById('form-user-country').disabled = true; 
@@ -600,7 +627,8 @@ function openUserForm(phone = null) {
     
     document.getElementById('form-user-package').innerText = u.Package || "ไม่ได้ระบุ (หรือเป็นสมาชิกรุ่นก่อนหน้า)";
 
-    if(u.ExpiryDate && u.ExpiryDate !== "รอตรวจสอบ") { let d = new Date(u.ExpiryDate); document.getElementById('form-user-expiry').value = d.toISOString().split('T')[0]; } else { document.getElementById('form-user-expiry').value = ""; }
+    const expDateObj = parseDateLocal(u.ExpiryDate);
+    document.getElementById('form-user-expiry').value = expDateObj ? formatLocalDate(expDateObj) : "";
     
     if(u.SlipUrl) { 
         document.getElementById('form-user-slip-box').classList.remove('hidden'); 
@@ -629,8 +657,10 @@ function openUserForm(phone = null) {
 }
 
 function addDaysToExpiry(days) {
-  let v = document.getElementById('form-user-expiry').value; let d = v ? new Date(v) : new Date(); d.setDate(d.getDate() + days);
-  document.getElementById('form-user-expiry').value = d.toISOString().split('T')[0];
+  let v = document.getElementById('form-user-expiry').value;
+  let d = parseDateLocal(v) || new Date();
+  d.setDate(d.getDate() + days);
+  document.getElementById('form-user-expiry').value = formatLocalDate(d);
 }
 
 function formatAndValidateAdminPhone() {
@@ -653,6 +683,9 @@ function formatAndValidateAdminPhone() {
     } else if (country === '+856') {
         if (p.length < 8) return { error: "เบอร์ลาวไม่ถูกต้อง" };
         return { phone: country + p };
+    } else if (country === '+other') {
+        if (p.length < 7) return { error: "เบอร์โทรศัพท์สั้นเกินไป (กรุณาใส่รหัสประเทศด้วย)" };
+        return { phone: '+' + p };
     } else {
         if (p.length < 7) return { error: "เบอร์โทรศัพท์สั้นเกินไป" };
         return { phone: country + p };
@@ -673,14 +706,24 @@ function saveUser() {
 
   const existingUser = allUsers.find(x => x.Phone === finalPhone);
   const userPkg = existingUser ? (existingUser.Package || "") : (document.getElementById('form-user-package').innerText || "เพิ่มโดยแอดมิน");
+  const expiryVal = document.getElementById('form-user-expiry').value;
+
+  let finalStatus = expiryVal ? 'active' : 'pending_new';
+  if (isEdit && existingUser && existingUser.Status === 'pending_renew') {
+    const oldExpObj = parseDateLocal(existingUser.ExpiryDate);
+    const oldExpFormatted = oldExpObj ? formatLocalDate(oldExpObj) : "";
+    if (!expiryVal || expiryVal === oldExpFormatted) {
+      finalStatus = 'pending_renew';
+    }
+  }
 
   const d = { 
     Phone: finalPhone, 
-    PIN: document.getElementById('form-user-pin').value, 
-    Name: document.getElementById('form-user-name').value, 
-    ExpiryDate: document.getElementById('form-user-expiry').value, 
+    PIN: document.getElementById('form-user-pin').value.trim(), 
+    Name: document.getElementById('form-user-name').value.trim(), 
+    ExpiryDate: expiryVal, 
     RenewCount: parseInt(document.getElementById('form-user-count').value) || 1, 
-    Status: document.getElementById('form-user-expiry').value ? 'active' : 'pending_new',
+    Status: finalStatus,
     Package: userPkg
   };
   
@@ -714,7 +757,7 @@ function deleteUser(phone) {
 function showToast(msg, type="success") {
   const toast = document.getElementById('toast');
   toast.style.background = type === "error" ? "var(--danger)" : type === "warning" ? "#f59e0b" : "var(--primary)";
-  toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${msg}</span>`;
+  toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${escapeHtml(msg)}</span>`;
   toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
@@ -741,7 +784,7 @@ async function uploadMedia(event, targetId, fileType) {
                                     ? document.getElementById('form-lyrics-new') 
                                     : document.getElementById('form-lyrics-old');
             activeEditor.focus();
-            const imgHtml = `<br><img src="${res.url}" style="max-width:100%; border-radius:10px; margin:10px 0; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"><br>`;
+            const imgHtml = `<br><img src="${escapeHtml(res.url)}" style="max-width:100%; border-radius:10px; margin:10px 0; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"><br>`;
             document.execCommand('insertHTML', false, imgHtml);
         }
         
