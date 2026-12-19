@@ -57,7 +57,7 @@
       <div class="auth-icon" style="color: #f59e0b;"><i class="fa-solid fa-user-shield"></i></div>
       <h2 style="margin-bottom: 5px;">ระบบจัดการหลังบ้าน</h2>
       <p class="auth-desc">Akha Songbook Admin</p>
-      <div class="search-container"><i class="fa-solid fa-lock"></i><input type="password" id="admin-pass" placeholder="รหัสผ่านผู้ดูแลระบบ"></div>
+      <div class="search-container"><i class="fa-solid fa-lock"></i><input type="password" id="admin-pass" placeholder="รหัสผ่านผู้ดูแลระบบ" onkeydown="if(event.key==='Enter') loginAdmin()"></div>
       <button class="btn-primary" onclick="loginAdmin()" style="width:100%; margin-top:10px; background:#f59e0b;">เข้าสู่ระบบ</button>
     </div>
   </div>
@@ -197,7 +197,7 @@
             </div>
             
             <div id="main-editor-toolbar" class="editor-toolbar">
-              <select class="editor-select" onchange="formatTextAdmin('fontName', this.value)" style="width:auto; min-width:110px;" title="รูปแบบฟอนต์">
+              <select class="editor-select" onchange="formatTextAdmin('fontName', this.value); this.value='';" style="width:auto; min-width:110px;" title="รูปแบบฟอนต์">
                 <option value="">-- ฟอนต์ --</option>
                 <option value="'Nanum Myeongjo', serif">ฟอนต์เนื้อเพลง</option>
                 <option value="'Kanit', sans-serif">ฟอนต์ระบบ (Kanit)</option>
@@ -233,7 +233,7 @@
                 <option value="'Trirong', serif">Trirong (ไตรรงค์)</option>
               </select>
               
-              <select class="editor-select" onchange="applyCustomStyle('fontSize', this.value)" style="width:auto; min-width:85px;" title="ขนาดอักษร">
+              <select class="editor-select" onchange="applyCustomStyle('fontSize', this.value); this.value='';" style="width:auto; min-width:85px;" title="ขนาดอักษร">
                 <option value="">-- ขนาด --</option>
                 <option value="8">8</option>
                 <option value="9">9</option>
@@ -250,7 +250,7 @@
                 <option value="36">36</option>
               </select>
 
-              <select class="editor-select" onchange="applyCustomStyle('lineHeight', this.value)" style="width:auto; min-width:85px;" title="ระยะห่างบรรทัด">
+              <select class="editor-select" onchange="applyCustomStyle('lineHeight', this.value); this.value='';" style="width:auto; min-width:85px;" title="ระยะห่างบรรทัด">
                 <option value="">-- บรรทัด --</option>
                 <option value="0.5">0.5</option>
                 <option value="0.8">0.8</option>
@@ -262,7 +262,7 @@
                 <option value="2.5">2.5</option>
               </select>
 
-              <select class="editor-select" onchange="applyCustomStyle('letterSpacing', this.value)" style="width:auto; min-width:85px;" title="ระยะห่างตัวอักษร">
+              <select class="editor-select" onchange="applyCustomStyle('letterSpacing', this.value); this.value='';" style="width:auto; min-width:85px;" title="ระยะห่างตัวอักษร">
                 <option value="">-- ช่องไฟ --</option>
                 <option value="-2px">แคบ 2</option>
                 <option value="-1px">แคบ 1</option>
@@ -386,6 +386,6 @@
 
   <div class="bottom-nav justify-center hidden" id="main-bottom-nav"></div>
 
-  <script src="admin.js?v=122"></script>
+  <script src="admin.js?v=123"></script>
 </body>
 </html>
